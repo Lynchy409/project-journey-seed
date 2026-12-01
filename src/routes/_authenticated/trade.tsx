@@ -4,6 +4,7 @@ import { emptySheet, sheetOf, calcTrade, numeric, type SheetDetail, TYPES } from
 import { TradeCalendar } from "@/components/app/TradeCalendar";
 import { LearningLink } from "@/components/app/MarketHub";
 import { TradeJournal } from "@/components/app/trade/TradeJournal";
+import { BacktestPatterns } from "@/components/app/trade/BacktestPatterns";
 import { NewsWisdom } from "@/components/app/trade/NewsWisdom";
 import { EquityCurve } from "@/components/app/trade/EquityCurve";
 import { ChallengeCard, ChallengeSheet } from "@/components/app/trade/ChallengeCard";
@@ -159,7 +160,15 @@ function Trade() {
       {tab === "journal" && (
         <>
           <TradeCalendar />
-          <TradeJournal lessons={<LessonsTab />} />
+          <TradeJournal
+            lessons={<LessonsTab />}
+            backtests={
+              <>
+                <BacktestPatterns />
+                <BacktestTab />
+              </>
+            }
+          />
         </>
       )}
       {tab === "news" && <NewsWisdom calendar={<NewsTab />} />}

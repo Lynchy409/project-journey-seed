@@ -17,7 +17,7 @@ const stamp = (iso: string) =>
   });
 
 /** One simple stream for market observations, trade thoughts and backtest ideas. */
-export function TradeJournal({ lessons }: { lessons: React.ReactNode }) {
+export function TradeJournal({ lessons, backtests }: { lessons: React.ReactNode; backtests?: React.ReactNode }) {
   const qc = useQueryClient();
   const { data: notes, isPending } = useQuery(tradeNotesQuery);
   const [filter, setFilter] = useState<NoteKind | "all" | "lessons">("all");
@@ -88,6 +88,7 @@ export function TradeJournal({ lessons }: { lessons: React.ReactNode }) {
         lessons
       ) : (
         <>
+          {filter === "backtest_idea" && backtests}
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <TextInput className="pl-11" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your notes" />
