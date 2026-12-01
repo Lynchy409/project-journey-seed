@@ -1,0 +1,1 @@
+ALTER TABLE public.backtests ADD COLUMN IF NOT EXISTS details jsonb;

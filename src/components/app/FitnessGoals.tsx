@@ -79,7 +79,7 @@ export function GoalEditor({
         metric: metric.trim() || (tracking.measure === "distance_m" ? tracking.unit : null),
         horizon,
         deadline: deadline || null,
-        tracking: tracking as unknown as Json,
+        tracking: tracking as unknown as NonNullable<Json>,
         ...(tracking.mode === "manual" ? { current_value: Number(manual) } : {}),
       };
       const result = goal

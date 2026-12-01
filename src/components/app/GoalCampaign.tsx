@@ -219,7 +219,7 @@ function NodeForm({ parent, edit, max, onClose, inv }: { parent: G | null; edit?
     mutationFn: async () => {
       if (edit) {
         const tracking = { ...trk(edit), ...(isGoal ? { why: motto.trim().slice(0, 200) } : { cadence }) };
-        await updateGoal(edit.id, { title: title.trim().slice(0, 200), pillar, metric: metric.trim() || null, target_value: target ? Number(target) : null, deadline: deadline || null, tracking: tracking as Json });
+        await updateGoal(edit.id, { title: title.trim().slice(0, 200), pillar, metric: metric.trim() || null, target_value: target ? Number(target) : null, deadline: deadline || null, tracking: tracking as NonNullable<Json> });
         return;
       }
       await addGoal({ title: title.trim().slice(0, 200), pillar, horizon: "campaign" as never, metric: metric.trim() || null, target_value: target ? Number(target) : null, deadline: deadline || null, parent_id: parent?.id ?? null });

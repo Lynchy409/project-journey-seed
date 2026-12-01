@@ -56,7 +56,7 @@ export async function addGoal(input: {
   const { tracking, ...rest } = input;
   const { error } = await supabase.from("goals").insert({
     ...rest,
-    ...(tracking ? { tracking: tracking as unknown as Json } : {}),
+    ...(tracking ? { tracking: tracking as unknown as NonNullable<Json> } : {}),
     user_id: user,
   });
   if (error) throw error;
@@ -64,7 +64,7 @@ export async function addGoal(input: {
 
 export async function updateGoal(
   id: string,
-  patch: { title?: string; pillar?: string; metric?: string | null; target_value?: number | null; deadline?: string | null; tracking?: Json },
+  patch: { title?: string; pillar?: string; metric?: string | null; target_value?: number | null; deadline?: string | null; tracking?: NonNullable<Json> },
 ) {
   const { error } = await supabase.from("goals").update(patch).eq("id", id);
   if (error) throw error;

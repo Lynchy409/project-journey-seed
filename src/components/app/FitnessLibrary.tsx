@@ -610,7 +610,7 @@ export function PlanEditor({
         kind,
         target,
         notes,
-        steps: steps as unknown as Json,
+        steps: steps as unknown as NonNullable<Json>,
       });
     },
     onSuccess: async () => {
@@ -705,7 +705,7 @@ export function FitnessPlans() {
       const steps = (plan.steps as unknown as PlanStep[]).map((s) =>
         s.id === id ? { ...s, complete: !s.complete } : s,
       );
-      return saveFitnessPlan({ ...plan, steps: steps as unknown as Json });
+      return saveFitnessPlan({ ...plan, steps: steps as unknown as NonNullable<Json> });
     },
     onSuccess: refresh,
   });

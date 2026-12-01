@@ -654,7 +654,7 @@ function FoundationsForm({
             sleep_hours: sleep ? Number(sleep) : null,
             food_notes: food,
             notes,
-          } as Json,
+          } as NonNullable<Json>,
         },
         { onConflict: "user_id,date" },
       );

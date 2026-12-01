@@ -36,6 +36,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { getNewsEvents, type NewsEvent } from "@/lib/news.functions";
+import { newsForTrade, rrOf, type BacktestDetails } from "@/lib/backtest-news";
 import { LessonToggle } from "@/components/app/LessonToggle";
 import { toast } from "sonner";
 import { AppShell, Card } from "@/components/app/AppShell";
@@ -1967,6 +1968,7 @@ function BacktestTab() {
               {b.timeframe ? ` · ${b.timeframe}` : ""}
               {b.period_start && b.period_end ? ` · ${b.period_start} to ${b.period_end}` : ""}
             </p>
+            <BacktestDetailsView value={b.details} />
             {b.rules && (
               <p className="mt-2 text-sm font-medium">
                 <span className="font-bold">Rules: </span>
@@ -2010,6 +2012,11 @@ function BacktestSheet({
     results: "",
     verdict: "",
   });
+  const blankBt = { trends: {} as Record<string, string>, htf: "", execution: "", entry: "", stop: "", target: "", tradeAt: "", newsDay: null as boolean | null };
+  const [d, setD] = useState(blankBt);
+  const { data: newsEvents } = useQuery({ queryKey: ["news-events"], queryFn: () => getNewsEvents(), staleTime: 30 * 60_000, enabled: open });
+  const matched = d.tradeAt ? newsForTrade(newsEvents ?? [], f.market, d.tradeAt) : null;
+  const rr = rrOf(d.entry, d.stop, d.target);
 
   useEffect(() => {
     if (open)
@@ -2023,6 +2030,8 @@ function BacktestSheet({
         results: "",
         verdict: "",
       });
+    if (open) setD(blankBt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const save = useMutation({
@@ -2036,6 +2045,12 @@ function BacktestSheet({
         rules: f.rules.trim() || null,
         results: f.results.trim() || null,
         verdict: f.verdict.trim() || null,
+        details: {
+          ...d,
+          rr,
+          newsDay: matched ? matched.length > 0 : d.newsDay,
+          newsEvents: matched?.map((e) => `${e.currency} ${e.title} ${e.instant.slice(11, 16)} UTC`) ?? [],
+        },
       });
       if (f.verdict.trim()) {
         await addEntry({
@@ -2105,6 +2120,62 @@ function BacktestSheet({
           />
         </Field>
       </div>
+      <Field label="Trend at perfect entry">
+        <div className="space-y-1">
+          {["4h", "1h", "15m", "5m"].map((tf) => (
+            <div key={tf} className="grid grid-cols-[3rem_1fr_1fr_1fr] items-center gap-1">
+              <span className="text-xs font-extrabold">{tf}</span>
+              {["Bull", "Bear", "Range"].map((v) => (
+                <Chip key={v} active={d.trends[tf] === v} onClick={() => setD((s) => ({ ...s, trends: { ...s.trends, [tf]: s.trends[tf] === v ? "" : v } }))} className="!px-1 text-xs">
+                  {v}
+                </Chip>
+              ))}
+            </div>
+          ))}
+        </div>
+      </Field>
+      <Field label="HTF confluence / area">
+        <TextInput value={d.htf} onChange={(e) => setD((s) => ({ ...s, htf: e.target.value }))} placeholder="e.g. 4h demand zone, 1h FVG" />
+      </Field>
+      <Field label="Execution">
+        <TextInput value={d.execution} onChange={(e) => setD((s) => ({ ...s, execution: e.target.value }))} placeholder="e.g. 5m BOS + retest" />
+      </Field>
+      <div className="grid grid-cols-3 gap-2">
+        <Field label="Entry"><TextInput inputMode="decimal" value={d.entry} onChange={(e) => setD((s) => ({ ...s, entry: e.target.value }))} /></Field>
+        <Field label="Stop"><TextInput inputMode="decimal" value={d.stop} onChange={(e) => setD((s) => ({ ...s, stop: e.target.value }))} /></Field>
+        <Field label="Target"><TextInput inputMode="decimal" value={d.target} onChange={(e) => setD((s) => ({ ...s, target: e.target.value }))} /></Field>
+      </div>
+      {rr !== null && <p className="-mt-1 text-xs font-extrabold text-trading">Risk : reward 1 : {rr}</p>}
+      <Field label="Time of trade">
+        <TextInput type="datetime-local" value={d.tradeAt} onChange={(e) => setD((s) => ({ ...s, tradeAt: e.target.value }))} />
+      </Field>
+      {d.tradeAt && (
+        <div className="rounded-2xl bg-muted p-3 text-sm">
+          {matched ? (
+            matched.length ? (
+              <>
+                <p className="font-extrabold text-destructive">News day</p>
+                {matched.map((e) => (
+                  <p key={e.instant + e.title} className="text-xs font-semibold">
+                    {e.impact === "High" ? "🔴" : "🟠"} {e.currency} {e.title} · {e.instant.slice(11, 16)} UTC
+                    {e.minutesAway !== null && Math.abs(e.minutesAway) <= 60 ? ` · ${Math.abs(e.minutesAway)} min ${e.minutesAway >= 0 ? "after" : "before"} entry` : ""}
+                  </p>
+                ))}
+              </>
+            ) : (
+              <p className="font-extrabold text-trading">No red/orange news for this pair that day</p>
+            )
+          ) : (
+            <>
+              <p className="text-xs font-semibold text-muted-foreground">Your news calendar only covers this week, so mark it yourself:</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Chip active={d.newsDay === true} onClick={() => setD((s) => ({ ...s, newsDay: s.newsDay === true ? null : true }))}>News day</Chip>
+                <Chip active={d.newsDay === false} onClick={() => setD((s) => ({ ...s, newsDay: s.newsDay === false ? null : false }))}>No news</Chip>
+              </div>
+            </>
+          )}
+        </div>
+      )}
       <Field label="Exact rules tested">
         <TextArea
           value={f.rules}
@@ -2838,6 +2909,22 @@ function CalcTab() {
           Standard lot = 100,000 units. Uses live exchange rates.
         </p>
       </Card>
+    </div>
+  );
+}
+
+function BacktestDetailsView({ value }: { value: unknown }) {
+  if (!value || typeof value !== "object") return null;
+  const d = value as BacktestDetails & { rr?: number | null };
+  const trends = Object.entries(d.trends ?? {}).filter(([, v]) => v);
+  return (
+    <div className="mt-2 space-y-1 text-xs font-semibold">
+      {trends.length > 0 && <p>{trends.map(([tf, v]) => `${tf} ${v}`).join(" · ")}</p>}
+      {d.htf && <p><span className="font-bold">HTF: </span>{d.htf}</p>}
+      {d.execution && <p><span className="font-bold">Execution: </span>{d.execution}</p>}
+      {(d.entry || d.stop || d.target) && <p>E {d.entry || "–"} · SL {d.stop || "–"} · TP {d.target || "–"}{d.rr ? ` · 1:${d.rr}` : ""}</p>}
+      {d.tradeAt && <p>{d.tradeAt.replace("T", " ")}{d.newsDay === true ? " · 🔴 News day" : d.newsDay === false ? " · No news" : ""}</p>}
+      {d.newsEvents?.map((n) => <p key={n} className="text-muted-foreground">{n}</p>)}
     </div>
   );
 }

@@ -421,7 +421,7 @@ export async function savePreferences(patch: Record<string, Json>) {
   if (readError) throw readError;
   const { error } = await supabase
     .from("fitness_preferences")
-    .upsert({ user_id, data: { ...object(row?.data), ...patch } as Json });
+    .upsert({ user_id, data: { ...object(row?.data), ...patch } as NonNullable<Json> });
   if (error) throw error;
 }
 export async function saveFitnessWorkout(
@@ -445,10 +445,10 @@ export async function saveFitnessWorkout(
       date: input.date,
       kind: input.kind,
       notes: input.notes,
-      details: input.details as unknown as Json,
+      details: input.details as unknown as NonNullable<Json>,
       media: input.media ?? [],
     },
-    p_sets: input.sets as unknown as Json,
+    p_sets: input.sets as unknown as NonNullable<Json>,
     ...(taskId ? { p_task_id: taskId } : {}),
   });
   if (error) throw error;
@@ -470,8 +470,8 @@ export async function updateFitnessWorkout(
   validateSession(input.name, input.date, input.details, input.sets);
   const { error } = await supabase.rpc('commit_training_log', {
     p_id: workout.id,
-    p_workout: { ...input, media: input.media ?? workout.media ?? [] } as unknown as Json,
-    p_sets: input.sets as unknown as Json,
+    p_workout: { ...input, media: input.media ?? workout.media ?? [] } as unknown as NonNullable<Json>,
+    p_sets: input.sets as unknown as NonNullable<Json>,
     p_edit: true,
   });
   if (error) throw error;
@@ -487,10 +487,10 @@ export async function saveFitnessTemplate(
   const query = input.id
     ? supabase
         .from("fitness_templates")
-        .update({ ...input, user_id })
+        .update({ ...input, payload: input.payload as NonNullable<Json>, user_id })
         .eq("id", input.id)
         .eq("version", (input.version ?? 1) - 1)
-    : supabase.from("fitness_templates").insert({ ...input, user_id });
+    : supabase.from("fitness_templates").insert({ ...input, payload: input.payload as NonNullable<Json>, user_id });
   const { data, error } = await query.select().single();
   if (error?.code === "PGRST116")
     throw new Error("This workout changed in another window. Reopen it before editing.");
@@ -502,7 +502,7 @@ export async function saveFitnessPlan(input: {
   name: string;
   kind: string;
   target: string;
-  steps: Json;
+  steps: NonNullable<Json>;
   notes: string;
 }) {
   const user_id = await uid();

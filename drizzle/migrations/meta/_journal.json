@@ -64,6 +64,13 @@
       "when": 1795623945354,
       "tag": "0008_add_actual_trade_date",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796161945879,
+      "tag": "0009_add_backtest_details",
+      "breakpoints": true
     }
   ]
 }
