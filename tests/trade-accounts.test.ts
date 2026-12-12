@@ -33,3 +33,9 @@ test("reaching the profit target marks it passed", () => {
   assert.equal(s.level, "passed");
   assert.equal(s.targetPct, 100);
 });
+
+test("MT5 account labels use account identity, not an internal connection id", async () => {
+  const { accountLabel, money } = await import("../src/lib/trade-accounts");
+  assert.equal(accountLabel("mt5:connection", [], { further_levels: { mt5: { accountLogin: "123" } } }), "MT5 · 123");
+  assert.equal(money(100, "AUD"), "+AUD 100.00");
+});

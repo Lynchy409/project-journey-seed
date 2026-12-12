@@ -20,3 +20,7 @@
 - [x] Today: 11 daily drivers with proof, Faith + breathwork, power tiers, identity flash
 - [ ] ¡Escapa! chase mode still needs a browser test
 - [x] Ruta: Road to Fluent game imported into Learn → Games (/ruta)
+
+- [x] MT5: secure per-account receiver, duplicate-safe closed-position imports, Trade Tools setup and downloadable read-only bridge.
+- [x] MT5: exercise receiver, duplicate/revoked-token checks, log/edit/reload and download with disposable test trades; test records removed.
+- [ ] MT5: publish new receiver and compile/install bridge on user's laptop; live IC Markets sync awaits these user actions.

@@ -1,4 +1,6 @@
 import { TradeSpreadsheet } from "@/components/app/trade/TradeSpreadsheet";
+import { Mt5Sync } from "@/components/app/trade/Mt5Sync";
+import { mt5Currency } from "@/lib/mt5-sync";
 import { TradeRiskFields } from "@/components/app/trade/TradeRiskFields";
 import { emptySheet, sheetOf, calcTrade, numeric, type SheetDetail, TYPES } from "@/lib/trade-sheet";
 import { TradeCalendar } from "@/components/app/TradeCalendar";
@@ -174,6 +176,7 @@ function Trade() {
       {tab === "news" && <NewsWisdom calendar={<NewsTab />} />}
       {tab === "tools" && (
         <>
+          <Mt5Sync />
           <RulesTab />
           <CalcTab />
         </>
@@ -293,7 +296,7 @@ function BiasTab() {
 
 /* ----------------------------------- log ---------------------------------- */
 
-type AccountFilter = "all" | "forexcom" | "spreadex" | "challenge" | "demo";
+type AccountFilter = "all" | "forexcom" | "spreadex" | "challenge" | "demo" | `mt5:${string}`;
 
 function LogTab() {
   const qc = useQueryClient();
@@ -314,11 +317,14 @@ function LogTab() {
     if (a.kind === "backtest") return false;
     if (account === "all") return a.kind !== "demo";
     if (account === "challenge") return a.challengeId === activeChallenge?.id;
+    if (account.startsWith("mt5:")) return t.source === account;
     return a.kind === account;
   });
   const stats = cashStats(trades);
   const curve = equityCurve(trades);
-  const currency = account === "challenge" ? (activeChallenge?.currency ?? "GBP") : "GBP";
+  const currencies = new Set(trades.map(t => mt5Currency(t) ?? (account === "challenge" ? activeChallenge?.currency ?? "GBP" : "GBP")));
+  const mixedCurrency = currencies.size > 1;
+  const currency = currencies.values().next().value ?? "GBP";
   const defaultSource =
     account === "all"
       ? "forexcom"
@@ -334,6 +340,7 @@ function LogTab() {
   const filters: { value: AccountFilter; label: string }[] = [
     { value: "all", label: "All live" },
     ...ACCOUNTS,
+    ...[...new Set((allTrades ?? []).map(t => t.source).filter((s): s is `mt5:${string}` => s.startsWith("mt5:")))].map(source => ({value:source,label:accountLabel(source, [], allTrades?.find(t=>t.source===source))})),
   ];
 
   return (
@@ -405,10 +412,10 @@ function LogTab() {
               stats.net >= 0 ? "text-trading" : "text-destructive"
             }`}
           >
-            {money(stats.net, currency)}
+            {mixedCurrency ? "Mixed currencies" : money(stats.net, currency)}
           </p>
           <div className="mt-3">
-            <EquityCurve points={curve} currency={currency} />
+            {mixedCurrency ? <p className="text-sm text-muted-foreground">Select one account to see cash totals without mixing currencies.</p> : <EquityCurve points={curve} currency={currency} />}
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2">
             <Stat label="Trades" value={stats.trades} />
@@ -467,7 +474,7 @@ function LogTab() {
                   <span
                     className={`text-base font-extrabold ${cashOf(t)! >= 0 ? "text-trading" : "text-destructive"}`}
                   >
-                    {money(cashOf(t)!, "GBP")}
+                    {money(cashOf(t)!, mt5Currency(t) ?? "GBP")}
                   </span>
                 )}
                 <span
@@ -504,11 +511,13 @@ function LogTab() {
               </div>
             </div>
             <p className="mt-2 text-xs font-bold text-muted-foreground">
-              {STRATEGIES.find((s) => s.value === t.strategy)?.label ?? t.strategy}
+              {STRATEGIES.find((s) => s.value === t.strategy)?.label ?? (t.strategy || "Add strategy")}
             </p>
+            {t.external_trade_key && !t.strategy && <p className="mt-2 text-xs font-bold text-trading">Imported · Add your strategy using Edit trade</p>}
+            {t.external_trade_key && <p className="mt-1 text-xs text-muted-foreground">MT5 timestamps are broker time · {mt5Currency(t) ?? "Account currency"}</p>}
             <div className="mt-2 flex flex-wrap gap-1.5">
               <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
-                {accountLabel(t.source, challenges)}
+                {accountLabel(t.source, challenges, t)}
               </span>
               {t.setup && (
                 <span className="rounded-full bg-trading-soft px-2 py-0.5 text-[11px] font-bold text-trading">
@@ -937,6 +946,7 @@ function TradeSheet({
       <FormSection>Setup</FormSection>
       <Field label="Strategy used">
         <SelectInput value={f.strategy} onChange={(e) => set("strategy", e.target.value)}>
+          <option value="">Choose your strategy</option>
           {STRATEGIES.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}
@@ -945,6 +955,7 @@ function TradeSheet({
         </SelectInput>
       </Field>
       {f.source === "historical" && <p className="text-sm font-bold text-muted-foreground">Historical trade — account unknown</p>}
+      {f.source.startsWith("mt5:") && <p className="text-sm font-bold text-muted-foreground">Imported MT5 account · strategy and notes can be added here. Times are broker time.</p>}
       <Field label="Setup type">
         <SelectInput value={f.setup} onChange={(e) => set("setup", e.target.value)}>
           <option value="">—</option>

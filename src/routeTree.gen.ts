@@ -25,6 +25,7 @@ import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/today'
 import { Route as AuthenticatedTradeRouteImport } from './routes/_authenticated/trade'
 import { Route as AuthenticatedTrainRouteImport } from './routes/_authenticated/train'
+import { Route as ApiPublicMt5RouteImport } from './routes/api/public/mt5'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -105,6 +106,11 @@ const AuthenticatedTrainRoute = AuthenticatedTrainRouteImport.update({
   path: '/train',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicMt5Route = ApiPublicMt5RouteImport.update({
+  id: '/api/public/mt5',
+  path: '/api/public/mt5',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/today': typeof AuthenticatedTodayRoute
   '/trade': typeof AuthenticatedTradeRoute
   '/train': typeof AuthenticatedTrainRoute
+  '/api/public/mt5': typeof ApiPublicMt5Route
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/today': typeof AuthenticatedTodayRoute
   '/trade': typeof AuthenticatedTradeRoute
   '/train': typeof AuthenticatedTrainRoute
+  '/api/public/mt5': typeof ApiPublicMt5Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/_authenticated/today': typeof AuthenticatedTodayRoute
   '/_authenticated/trade': typeof AuthenticatedTradeRoute
   '/_authenticated/train': typeof AuthenticatedTrainRoute
+  '/api/public/mt5': typeof ApiPublicMt5Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/today'
     | '/trade'
     | '/train'
+    | '/api/public/mt5'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/today'
     | '/trade'
     | '/train'
+    | '/api/public/mt5'
   id:
     | '__root__'
     | '/'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/_authenticated/today'
     | '/_authenticated/trade'
     | '/_authenticated/train'
+    | '/api/public/mt5'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -221,6 +233,7 @@ export interface RootRouteChildren {
   CorreRoute: typeof CorreRoute
   EscapaRoute: typeof EscapaRoute
   RutaRoute: typeof RutaRoute
+  ApiPublicMt5Route: typeof ApiPublicMt5Route
 }
 
 declare module '@tanstack/react-router' {
@@ -337,6 +350,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTrainRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/mt5': {
+      id: '/api/public/mt5'
+      path: '/api/public/mt5'
+      fullPath: '/api/public/mt5'
+      preLoaderRoute: typeof ApiPublicMt5RouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -376,6 +396,7 @@ const rootRouteChildren: RootRouteChildren = {
   CorreRoute: CorreRoute,
   EscapaRoute: EscapaRoute,
   RutaRoute: RutaRoute,
+  ApiPublicMt5Route: ApiPublicMt5Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

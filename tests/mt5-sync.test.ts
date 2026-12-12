@@ -1,0 +1,12 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mapMt5Trade,mt5Payload } from "../src/lib/mt5-sync";
+const deal=(ticket:string,entry:"in"|"out",volume:number,price:number,profit=0)=>({ticket,entry,direction:entry==="in"?"buy" as const:"sell" as const,volume,price,time:entry==="in"?"2026-12-12T08:00:00":"2026-12-12T09:00:00",profit,commission:-1,swap:0,fee:0,stop:1.09,target:1.12});
+const input=()=>mt5Payload.parse({accountLogin:"123",brokerServer:"IC-Test",currency:"USD",positionId:"456",symbol:"EURUSD",deals:[deal("1","in",1,1.1),deal("2","out",1,1.12,200)]});
+test("maps a closed trade into log format with original stop and net fees",()=>{const x=mapMt5Trade(input());assert.equal(x.trade.further_levels.cash,198);assert.equal(x.trade.direction,"long");assert.equal(x.trade.further_levels.mt5.currency,"USD");assert.ok(Math.abs(x.trade.rr!-2)<1e-10);assert.equal(x.trade.date,"2026-12-12");});
+test("partial exits become one trade with weighted exit and all fees",()=>{const i=input();i.deals=[deal("1","in",1,1.1),deal("2","out",.4,1.11,40),deal("3","out",.6,1.12,120)];const x=mapMt5Trade(i);assert.equal(x.trade.further_levels.sheet.exitMode,"scaled");assert.equal(x.trade.further_levels.cash,157);assert.equal(x.trade.further_levels.sheet.fills.length,2);assert.ok(Math.abs(Number(x.trade.further_levels.sheet.exit)-1.116)<1e-10);});
+test("open positions and repeated deal tickets are rejected",()=>{const i=input();i.deals[1]!.volume=.5;assert.throws(()=>mapMt5Trade(i),/fully closed/);i.deals[1]!.volume=1;i.deals[1]!.ticket="1";assert.throws(()=>mapMt5Trade(i),/Duplicate/);});
+test("stable keys separate the same ticket across broker accounts",()=>{const i=input();const k=mapMt5Trade(i).key;i.accountLogin="999";assert.notEqual(mapMt5Trade(i).key,k);i.accountLogin="123";i.brokerServer="Other";assert.notEqual(mapMt5Trade(i).key,k);});
+test("missing original risk stays unknown; scale-ins never invent initial risk",()=>{const i=input();i.deals[0]!.stop=0;assert.equal(mapMt5Trade(i).trade.result_r,null);i.deals=[deal("1","in",.5,1.1),deal("4","in",.5,1.11),deal("2","out",1,1.12)];assert.equal(mapMt5Trade(i).trade.stop,null);});
+test("reversals require review rather than logging misleading numbers",()=>{const i=input();i.deals[1]!.entry="inout";assert.throws(()=>mapMt5Trade(i),/manual review/);});
+test("impossible broker dates are rejected",()=>{const i=input();i.deals[0]!.time="2026-02-30T08:00:00";assert.equal(mt5Payload.safeParse(i).success,false);});

@@ -26,11 +26,16 @@ type TradeLike = {
 export function accountOf(source: string | null): { kind: string; challengeId: string | null } {
   const s = source ?? "live";
   if (s.startsWith("challenge:")) return { kind: "challenge", challengeId: s.slice(10) };
+  if (s.startsWith("mt5:")) return { kind: "mt5", challengeId: null };
   return { kind: s, challengeId: null };
 }
 
-export function accountLabel(source: string | null, challenges: Challenge[] = []): string {
+export function accountLabel(source: string | null, challenges: Challenge[] = [], trade?: { further_levels: unknown }): string {
   const { kind, challengeId } = accountOf(source);
+  if (kind === "mt5") {
+    const metadata = trade?.further_levels as { mt5?: { accountLogin?: string } } | null;
+    return metadata?.mt5?.accountLogin ? `MT5 · ${metadata.mt5.accountLogin}` : "MT5";
+  }
   if (challengeId) return challenges.find((c) => c.id === challengeId)?.name ?? "Challenge";
   return ACCOUNTS.find((a) => a.value === kind)?.label ?? (kind === "live" ? "Live" : kind);
 }
@@ -80,7 +85,7 @@ export function cashStats(rows: TradeLike[]) {
 }
 
 export function money(n: number, currency = "GBP", signed = true): string {
-  const sym = currency === "USD" ? "$" : currency === "EUR" ? "€" : "£";
+  const sym = currency === "USD" ? "$" : currency === "EUR" ? "€" : currency === "GBP" ? "£" : `${currency} `;
   const abs = Math.abs(n).toLocaleString("en-GB", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,

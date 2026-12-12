@@ -71,6 +71,13 @@
       "when": 1796161945879,
       "tag": "0009_add_backtest_details",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797099604264,
+      "tag": "0010_mt5_trade_sync",
+      "breakpoints": true
     }
   ]
 }

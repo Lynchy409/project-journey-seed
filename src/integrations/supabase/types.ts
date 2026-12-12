@@ -940,6 +940,43 @@ export type Database = {
         }
         Relationships: []
       }
+      mt5_connections: {
+        Row: {
+          account_login: string
+          active: boolean
+          broker_server: string
+          created_at: string
+          id: string
+          label: string
+          last_sync_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_login: string
+          active?: boolean
+          broker_server: string
+          created_at?: string
+          id?: string
+          label: string
+          last_sync_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          account_login?: string
+          active?: boolean
+          broker_server?: string
+          created_at?: string
+          id?: string
+          label?: string
+          last_sync_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1369,6 +1406,7 @@ export type Database = {
           entry_tf: string | null
           exit_time: string | null
           external_lesson: string | null
+          external_trade_key: string | null
           further_levels: Json | null
           htf_confluences: Json | null
           id: string
@@ -1405,6 +1443,7 @@ export type Database = {
           entry_tf?: string | null
           exit_time?: string | null
           external_lesson?: string | null
+          external_trade_key?: string | null
           further_levels?: Json | null
           htf_confluences?: Json | null
           id?: string
@@ -1440,6 +1479,7 @@ export type Database = {
           entry_tf?: string | null
           exit_time?: string | null
           external_lesson?: string | null
+          external_trade_key?: string | null
           further_levels?: Json | null
           htf_confluences?: Json | null
           id?: string
@@ -1607,6 +1647,16 @@ export type Database = {
         Returns: string
       }
       delete_fitness_workout: { Args: { p_id: string }; Returns: undefined }
+      import_mt5_trade: {
+        Args: {
+          p_account_login: string
+          p_broker_server: string
+          p_key: string
+          p_token_hash: string
+          p_trade: Json
+        }
+        Returns: string
+      }
       move_fitness_task: {
         Args: { p_date: string; p_id: string; p_swap_id?: string }
         Returns: undefined

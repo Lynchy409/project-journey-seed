@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { tradesQuery, type TradeRow } from "@/lib/trade";
 import { supabase } from "@/integrations/supabase/client";
 import { uid } from "@/lib/day";
+import { accountLabel } from "@/lib/trade-accounts";
 import { Button } from "@/components/ui/button";
 import { Field, SelectInput, TextInput } from "@/components/app/ui";
 import { Download, Upload, ArrowUpDown, Pencil, SlidersHorizontal } from "lucide-react";
@@ -140,7 +141,7 @@ export function TradeSpreadsheet({ onEdit }: { onEdit: (t: TradeRow) => void }) 
                 time: "Entry hour",
                 plan: "Plan followed",
               } as Record<string, string>
-            )[v] ?? v}
+            )[v] ?? (v.startsWith("mt5:") ? accountLabel(v, [], trades.find(t=>t.source===v)) : v)}
           </option>
         ))}
       </SelectInput>
